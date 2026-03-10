@@ -1,0 +1,41 @@
+# docker-compose 스크립트 문법에 대한 버전
+version: "3.8"
+services:
+  mydb:
+    image: mariadb
+    environment:
+      - MYSQL_ROOT_PASSWORD=test1234
+      - MARIADB_DATABASE=order_system
+    # 도커 컴포즈 네트워크 내에서는 외부포트 제거 가능
+    ports:
+      - "3309:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+  myredis:
+    image: redis
+    # ports:
+    #   - "6388:6379"
+    volumes:
+      - redis_data:/data
+  myordersystem:
+    build:
+      context: ./ordersystem
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    # Spring 컨테이너가 의존하고 있는 요소들 나열(실행순서 지정)
+    depends_on:
+    
+      - mydb
+      - myredis
+    # 서버 실행 실패시 10회 반복 설정(순서를 지정하였으나, 실행 가능한 상태까지 시간이 소요되기 때문에 실행 실패에 대한 반복 횟수 지정)
+    restart: on-failure:10
+    # Docker-compose에서는 host로 우회하지 않고, 바로 컨테이너 간 통신이 가능하다.
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mariadb://mydb:3306/order_system
+      - SPRING_REDIS_HOST=myredis
+
+# # 루트 레벨 named volume 정의
+volumes:
+  db_data:
+  redis_data:
